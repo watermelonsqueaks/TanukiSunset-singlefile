@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tanuki Sunset</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #231F20;
+}
+
+#gameContainer {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #231F20;
+}
+
+#gameContainer canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    outline: none;
+    touch-action: none;
+}
+
+#loadingScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: #231F20;
+    color: white;
+    font-family: Arial, sans-serif;
+    transition: opacity .5s ease;
+}
+
+#loadingScreen.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#loadingTitle {
+    font-size: 30px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    margin-bottom: 30px;
+}
+
+#loadingText {
+    font-size: 13px;
+    letter-spacing: 2px;
+    opacity: .8;
+    margin-bottom: 15px;
+}
+
+#progressOuter {
+    width: 240px;
+    height: 6px;
+    background: #484346;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#progressInner {
+    height: 100%;
+    width: 0%;
+    background: #e78b65;
+    transition: width .2s ease;
+}
+
+#loadingPercent {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #e78b65;
+}
+
+#errorMessage {
+    display: none;
+    margin-top: 20px;
+    max-width: 85%;
+    color: #ff8585;
+    font-size: 13px;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<div id="gameContainer"></div>
+
+<div id="loadingScreen">
+    <div id="loadingTitle">TANUKI SUNSET</div>
+    <div id="loadingText">LOADING GAME...</div>
+
+    <div id="progressOuter">
+        <div id="progressInner"></div>
+    </div>
+
+    <div id="loadingPercent">0%</div>
+    <div id="errorMessage"></div>
+</div>
+
+<script>
+const REPO =
+    "https://cdn.jsdelivr.net/gh/watermelonsqueaks/TanukiSunset@main/";
+
+const BUILD_URL = REPO + "build.json";
+
+function updateProgress(progress) {
+    if (typeof progress !== "number") return;
+
+    const percent = Math.min(100, Math.round(progress * 100));
+
+    document.getElementById("progressInner").style.width =
+        percent + "%";
+
+    document.getElementById("loadingPercent").textContent =
+        percent + "%";
+}
+
+function finishLoading() {
+    document.getElementById("progressInner").style.width = "100%";
+    document.getElementById("loadingPercent").textContent = "100%";
+    document.getElementById("loadingText").textContent = "READY!";
+
+    setTimeout(function() {
+        document.getElementById("loadingScreen").classList.add("hidden");
+    }, 500);
+}
+
+function showError(message) {
+    const error = document.getElementById("errorMessage");
+
+    error.style.display = "block";
+    error.textContent = message;
+
+    document.getElementById("loadingText").textContent =
+        "LOADING FAILED";
+}
+
+function startGame() {
+    if (typeof UnityLoader === "undefined") {
+        showError("Could not load UnityLoader.js. Check your connection.");
+        return;
+    }
+
+    try {
+        window.gameInstance = UnityLoader.instantiate(
+            "gameContainer",
+            BUILD_URL,
+            {
+                onProgress: function(instance, progress) {
+                    updateProgress(progress);
+                },
+
+                Module: {
+                    onRuntimeInitialized: function() {
+                        finishLoading();
+                    }
+                }
+            }
+        );
+    } catch (error) {
+        showError("Could not start the game: " + error.message);
+    }
+}
+
+</script>
+
+<script
+    src="https://cdn.jsdelivr.net/gh/watermelonsqueaks/TanukiSunset@main/UnityLoader.js"
+    onload="startGame()"
+    onerror="showError('Could not download UnityLoader.js.')">
+</script>
+
+</body>
+</html>
